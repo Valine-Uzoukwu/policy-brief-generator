@@ -3,9 +3,20 @@
 Paste or pick a federal rule or bill and get a plain-English brief where every claim cites
 the section it came from, backed by an evaluation suite that measures how often it is right.
 
-> **Status: foundation.** The web service runs and is tested. Document loading, briefs and
-> evals arrive in the next steps (see [CHANGELOG.md](CHANGELOG.md)). A demo GIF will go here
-> once there is something to show.
+> **Status: foundation.** The web service runs and is tested. The rest is built week by week
+> on the six-week plan below, and each step is recorded in [CHANGELOG.md](CHANGELOG.md). A demo GIF will
+> go here once there is something to show.
+
+## Build plan
+
+| Week | Dates | Build step |
+| --- | --- | --- |
+| 1 | Dec 7–11 | Fetch Federal Register documents into pydantic models; app and Postgres in Docker Compose |
+| 2 | Dec 14–18 | Load and split ~30 documents into sections, store them with embeddings in pgvector; hybrid search and reranking |
+| 3 | Dec 21–31 | Generate briefs with a citation on every claim, with concurrent model calls and retry with backoff on rate limits; first golden set |
+| 4 | Jan 4–8 | Eval runner: fact accuracy, grounding and refusal scores; fix the worst failures |
+| 5 | Jan 11–15 | Evals in CI, tracing of every model call (tokens, cost, latency), input and output guardrails, follow-up questions, streaming, response caching, a small UI, deploy |
+| 6 | Jan 18–22 | MCP server with `search_federal_register` and `get_brief` tools |
 
 ## Quick start
 

@@ -28,6 +28,14 @@ to finish. I need to be able to explain every part of this code in an interview.
   or suggest a small part I could write myself.
 - Let me try first when a task is a good learning opportunity; give hints before answers.
 
+## Learning docs
+- Every lesson starts with a checklist of the exact commands to run (Windows PowerShell
+  first, macOS/Linux noted where different) and a table of the files to create, with full
+  paths inside `ai-engineering-fundamentals` (for example `week-1-python-fastapi/day1_1_model_call.py`).
+- Each section names its file and the command that runs it.
+- Say which steps need an API key or cost money, and which don't.
+- Lessons end with the commit and push commands and a link to the Learning Log doc.
+
 ## Quality and honesty
 - Tests and evals come with every feature. Tell me what you tested and what you didn't.
 - If you're unsure about something, or an API or library may have changed, say so.

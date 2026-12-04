@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- README now shows the six-week build plan, and CLAUDE.md includes the rules for lesson docs.
+
 ### Added
 - FastAPI service with a `GET /health` endpoint that reports status, version, environment
   and whether a model API key is configured (without revealing the key).

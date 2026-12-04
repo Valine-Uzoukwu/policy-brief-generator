@@ -1,6 +1,7 @@
 # Learnings
 
-Study notes, updated after each session. Rewrite entries in your own words as you go.
+Project decisions, mistakes and interview talking points for this repo. Daily study notes
+live in the [Learning Log](https://claude.ai/artifact/2rJA4g83rU77VugkdHihaC).
 
 ## 2026-12-03: Project foundation
 
