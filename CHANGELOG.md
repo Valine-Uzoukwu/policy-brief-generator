@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 - README now shows the six-week build plan, and CLAUDE.md includes the rules for lesson docs.
+- Build plan: week 5 now ends with a React front end that streams briefs as they generate, replacing the earlier "small UI".
 
 ### Added
 - FastAPI service with a `GET /health` endpoint that reports status, version, environment

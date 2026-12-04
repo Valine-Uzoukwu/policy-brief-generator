@@ -15,7 +15,7 @@ the section it came from, backed by an evaluation suite that measures how often 
 | 2 | Dec 14–18 | Load and split ~30 documents into sections, store them with embeddings in pgvector; hybrid search and reranking |
 | 3 | Dec 21–31 | Generate briefs with a citation on every claim, with concurrent model calls and retry with backoff on rate limits; first golden set |
 | 4 | Jan 4–8 | Eval runner: fact accuracy, grounding and refusal scores; fix the worst failures |
-| 5 | Jan 11–15 | Evals in CI, tracing of every model call (tokens, cost, latency), input and output guardrails, follow-up questions, streaming, response caching, a small UI, deploy |
+| 5 | Jan 11–15 | Evals in CI, tracing of every model call (tokens, cost, latency), input and output guardrails, follow-up questions, response caching, a React front end that streams briefs as they generate (server-sent events, with loading, partial and error states and clickable citations), deploy |
 | 6 | Jan 18–22 | MCP server with `search_federal_register` and `get_brief` tools |
 
 ## Quick start
