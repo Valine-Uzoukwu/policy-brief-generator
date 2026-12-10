@@ -31,7 +31,7 @@ to finish. I need to be able to explain every part of this code in an interview.
 ## Learning docs
 - Every lesson starts with a checklist of the exact commands to run (Windows PowerShell
   first, macOS/Linux noted where different) and a table of the files to create, with full
-  paths inside `ai-engineering-fundamentals` (for example `week-1-python-fastapi/day1_1_model_call.py`).
+  paths inside `policy-brief-generator` (for example `src/policy_brief/fetch.py`).
 - Each section names its file and the command that runs it.
 - Say which steps need an API key or cost money, and which don't.
 - Lessons end with the commit and push commands and a link to the Learning Log doc.
