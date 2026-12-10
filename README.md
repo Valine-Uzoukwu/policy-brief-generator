@@ -7,4 +7,9 @@ cited policy briefs. Built step by step as a learning project.
 The earlier skeleton is saved on the `archive/skeleton-2026-12` branch.
 
 ## Quick start
-Coming in Lesson 1.
+
+Requires [uv](https://docs.astral.sh/uv/) and Python 3.12+.
+
+```bash
+uv run policy-brief    # run the command-line tool
+```
