@@ -10,7 +10,8 @@ The earlier skeleton is saved on the `archive/skeleton-2026-12` branch.
 
 Right now it fetches the newest documents from the
 [Federal Register API](https://www.federalregister.gov/developers/documentation/api/v1)
-that match a search term, and prints each one's title and publication date.
+that match a search term, checks each one with pydantic, and prints its title and
+publication date.
 Summarising and citing come in later lessons.
 
 ## Quick start
@@ -31,22 +32,19 @@ Tests: none yet. Evals: none yet.
 uv run policy-brief
 ```
 
-Example output from a real run on 2026-12-10 (search term `"air"`, limit 2):
+Example output from a real run on 2026-12-11 (search term `"air"`, limit 2):
 
 ```
-Policy Brief Generator: ready. (2026-12-10)
-Fetching the latest Federal Register documents...
-('Airworthiness Directives; Airbus Helicopters', '2026-12-10')
-('Airworthiness Directives; Bell Textron Canada Limited Helicopters', '2026-12-10')
+Policy Brief Generator: ready. (2026-12-11)
+Fetching the latest Federal Register documents...:
+Amendments to Brake System Safety Standards Governing Operations Using an Electronic Air Brake Slip System (2026-12-11)
+Environmental Impact Statements; Notice of Availability (2026-12-11)
 ```
-
-Each result prints as a tuple because of a known formatting bug in `main()`
-(see Limitations).
 
 ## How it works
 
 ```
-policy-brief (CLI) → fetch_documents() → Federal Register API → print title and date
+policy-brief (CLI) → fetch_documents() → Federal Register API → Document (pydantic) → print
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the file tree and details.
@@ -59,7 +57,8 @@ None yet. Evals will be added once the tool generates briefs.
 
 - The search term (`"air"`) and result count (2) are hardcoded in `main()`.
   You can't pass them on the command line yet.
-- Output lines print as Python tuples, not formatted text.
+- If the API leaves out a field or sends the wrong type, the run stops with a
+  pydantic `ValidationError`.
 - Data is live from federalregister.gov on every run. Nothing is cached, so
   results change daily and the tool needs internet access.
 - No tests yet.

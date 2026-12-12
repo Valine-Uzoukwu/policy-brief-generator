@@ -14,8 +14,19 @@ and the project uses [semantic versioning](https://semver.org/).
   title, document number, publication date and URL.
 - The `policy-brief` command prints the title and date of the 2 newest documents
   that match "air".
+- `Document` model in `src/policy_brief/models.py`. It uses pydantic to check each
+  API result and turns `publication_date` into a real date.
 - Documentation: README sections, this changelog, `docs/ARCHITECTURE.md` and
   `LEARNINGS.md`.
+
+### Changed
+- `fetch_documents` returns `Document` objects instead of raw dicts, so fields are
+  read as `doc.title` and a bad API response fails with a clear error.
+- Added `pydantic` as a dependency.
+
+### Fixed
+- The `policy-brief` command printed each result as a Python tuple. It now prints
+  `Title (YYYY-MM-DD)`.
 
 ### Removed
 - The earlier FastAPI skeleton was cleared from `main` so the project can be rebuilt
