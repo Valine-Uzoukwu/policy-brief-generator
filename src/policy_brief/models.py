@@ -1,0 +1,19 @@
+"""Data shapes used across the app."""
+
+from datetime import date
+
+from pydantic import BaseModel
+
+
+class Document(BaseModel):
+    """A Federal Register document, as returned by the API.
+
+    The fields must match the `fields[]` list in `fetch.py`: a field missing
+    from the response fails validation.
+    """
+    title: str
+    document_number: str
+    
+    # Pydantic turns the API's "YYYY-MM-DD" string into a real date object.
+    publication_date: date
+    html_url: str

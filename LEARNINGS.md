@@ -36,10 +36,9 @@ Study notes, added after each lesson. Rewrite these in your own words where you 
   later for parallel fetches and streaming.
 
 ### Mistakes and fixes
-- Open: `print(f"{doc['title'], doc['publication_date']}")` prints a tuple, because the
-  comma inside `{}` makes a tuple. Fix: `print(f"{doc['title']} ({doc['publication_date']})")`.
-- Open: using a list comprehension only to print (a side effect). A plain `for` loop is
-  the idiomatic choice.
+- Fixed in Lesson 3: `print(f"{doc['title'], doc['publication_date']}")` printed a tuple,
+  because the comma inside `{}` makes a tuple.
+- Fixed in Lesson 3: a list comprehension used only to print. Replaced with a `for` loop.
 
 ### Open questions
 - How should `limit` and `term` come from the command line (`argparse`, `typer`)?
@@ -48,8 +47,22 @@ Study notes, added after each lesson. Rewrite these in your own words where you 
 - Missing fields: `doc.get()` (no crash, but can hide problems) or validating the
   response against a Pydantic schema (fails loudly)?
 
+## Lesson 3: Typed documents with pydantic
+
+**Goal:** `fetch_documents` returns `Document` objects instead of dicts.
+
+**Notes**
+- used pydantic to create models for doc -> esnures that they fit desired shape 
+- used . to reach object fields doc["title"] became doc.title, the first was a dictonart the second is an object 
+- 
+
+
+
+**Next:** Lesson 4, a `GET /documents` endpoint with FastAPI.
+
 ## Interview talking points
 - I use uv for reproducible Python environments and lockfiles, and an entry point
   for the CLI.
 - The fetch layer asks the API for only the fields it needs, sets a timeout, and turns
   HTTP errors into exceptions.
+- API responses are validated with pydantic, so bad data fails at the boundary.
