@@ -58,7 +58,7 @@ Study notes, added after each lesson. Rewrite these in your own words where you 
 
 
 
-**Next:** Lesson 4, a `GET /documents` endpoint with FastAPI.
+
 
 ## Interview talking points
 - I use uv for reproducible Python environments and lockfiles, and an entry point
