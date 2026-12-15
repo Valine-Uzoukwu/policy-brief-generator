@@ -60,9 +60,51 @@ Study notes, added after each lesson. Rewrite these in your own words where you 
 
 
 
+## Lesson 4: FastAPI endpoint
+
+**Goal:** serve documents over HTTP with FastAPI.
+
+### Concepts covered
+- **FastAPI query params**: function arguments become query parameters. Type hints
+  do the conversion (`?limit=3` arrives as the int `3`), and a bad value gets a 422
+  before my code runs.
+- **Mapping upstream errors**: an `HTTPStatusError` from the Federal Register becomes
+  a 502 Bad Gateway with a fixed message. 502 means "the service behind me failed",
+  not "I'm broken".
+
+### Open questions
+- Timeouts and connection errors (`httpx.TimeoutException`, `httpx.ConnectError`)
+  aren't caught, so they return 500. Catch `httpx.HTTPError` instead, or handle them
+  separately (504 for a timeout)?
+
+## Lesson 5: Testing API endpoints
+
+**Goal:** test the API without the network.
+
+### Concepts covered
+- **TestClient**: wraps the app so tests can call `client.get(...)`. Requests go
+  into the app in memory through ASGI. It's like `supertest(app)`.
+- **monkeypatch: patch where it's used**: the API would end up calling the real fetch
+  if I patched `policy_brief.fetch`, because `from .fetch import fetch_documents`
+  copied the name into `api`. So I patch `api.fetch_documents`.
+- **Recording calls**: a `calls` list inside the fake records its arguments, like
+  `vi.fn().mock.calls`.
+
+### Mistakes and fixes
+- Asserted on `response.calls`. A response has no `.calls`. The list is my own
+  `calls` variable, so the assert is `calls == [(3, "housing")]`.
+
+### Open questions
+- How to test `fetch.py` itself without the live API (`respx`, or
+  `httpx.MockTransport`)?
+
 ## Interview talking points
 - I use uv for reproducible Python environments and lockfiles, and an entry point
   for the CLI.
 - The fetch layer asks the API for only the fields it needs, sets a timeout, and turns
   HTTP errors into exceptions.
 - API responses are validated with pydantic, so bad data fails at the boundary.
+- The API is tested with FastAPI's TestClient and pytest monkeypatch, so the tests
+  never hit the network. I patch where a function is used, not where it's defined.
+- Upstream failures become a 502 with a safe message, and bad input gets a 422 from
+  FastAPI's type-driven validation.

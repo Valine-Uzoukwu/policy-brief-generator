@@ -31,7 +31,7 @@ def list_documents(limit: int = 5, term: str = "") -> list[Document]:
     try:
         return fetch_documents(limit=limit, term=term)
     except httpx.HTTPStatusError as e:
-        raise HTTPException(status_code=502, detail=str(e))
+        raise HTTPException(status_code=502, detail="Federal Register API unavailable") from e 
 
 
   

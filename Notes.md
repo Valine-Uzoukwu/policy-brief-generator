@@ -1,9 +1,9 @@
 # Policy Brief Generator: Notes
 
-## Lesson 1: Initial Aetup
+## Lesson 1: Initial setup
 
 - `src/policy_brief/` is where the code lives.
-- `__init__.py` where `main ()` lives controls/start everything 
+- `__init__.py` is where `main()` lives. It controls/starts everything.
 
 ## Lesson 2: Fetch API
 
@@ -18,6 +18,20 @@
 
 ## Lesson 4: FastAPI endpoint
 
-- fastAPI is s sever, fetch.py is the client that querey the given url
-- later app will interface with fastAPI to use fetch 
-  
+- FastAPI is a server, `fetch.py` is the client that queries the given URL.
+- Later the app will interface with FastAPI to use fetch.
+
+## Lesson 5: Testing API endpoints
+
+- You can use monkeypatch to control API behavior by mocking its fetch calls:
+
+```python
+def fake_fetch(limit: int = 5, term: str = "") -> list[Document]:
+    return calls.append((limit, term)) or []  # record args, then return empty list
+
+monkeypatch.setattr(api, "fetch_documents", fake_fetch)
+```
+
+- You mock `api.fetch_documents` (the copy the API imported) and not the original in
+  `fetch.py`, because otherwise the API will still call the real fetch and hit the
+  actual endpoints.

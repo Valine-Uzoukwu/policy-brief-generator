@@ -18,6 +18,14 @@ and the project uses [semantic versioning](https://semver.org/).
   API result and turns `publication_date` into a real date.
 - Documentation: README sections, this changelog, `docs/ARCHITECTURE.md` and
   `LEARNINGS.md`.
+- HTTP API in `src/policy_brief/api.py` (FastAPI): `GET /health`, and
+  `GET /documents` with optional `limit` and `term` query parameters. A non-number
+  `limit` returns 422.
+- If the Federal Register API returns an HTTP error, `/documents` responds with 502
+  and a fixed message, without passing on the upstream details.
+- First tests: `tests/test_api.py` has 5 tests for the HTTP API. They replace
+  `fetch_documents` with fakes, so they need no network. Run them with `uv run pytest`.
+- Dependencies: `fastapi[standard]`, and `pytest` as a dev dependency.
 
 ### Changed
 - `fetch_documents` returns `Document` objects instead of raw dicts, so fields are
