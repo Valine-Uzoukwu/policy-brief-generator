@@ -35,3 +35,10 @@ monkeypatch.setattr(api, "fetch_documents", fake_fetch)
 - You mock `api.fetch_documents` (the copy the API imported) and not the original in
   `fetch.py`, because otherwise the API will still call the real fetch and hit the
   actual endpoints.
+
+## Lesson 6: Save Documents to db
+
+- Psycopg’s `cur.rowcount` is generally either:
+    - 1: one row was inserted
+  - 0: no row was inserted because of the conflict
+- 

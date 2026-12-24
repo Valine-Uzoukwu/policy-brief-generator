@@ -35,6 +35,10 @@ and the project uses [semantic versioning](https://semver.org/).
 ### Fixed
 - The `policy-brief` command printed each result as a Python tuple. It now prints
   `Title (YYYY-MM-DD)`.
+- `connect()` in `src/policy_brief/db.py` returned a connection that was already
+  closed. It now returns an open connection for the caller to close.
+- `connect()` now raises `KeyError` when `DATABASE_URL` is missing, as its docstring
+  says, instead of passing `None` to psycopg.
 
 ### Removed
 - The earlier FastAPI skeleton was cleared from `main` so the project can be rebuilt
