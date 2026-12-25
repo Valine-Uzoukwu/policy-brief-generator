@@ -19,3 +19,12 @@ class Document(BaseModel):
     html_url: str
     # Link to the document's full plain text. Optional: not every document has one.
     raw_text_url: str | None = None
+
+class SearchHit(BaseModel):
+    """One chunk returned by search, with enough detail to cite it."""
+
+    document_number: str
+    chunk_index: int
+    content: str
+    # Filled in by fusion. Only the order matters, not the size of the number.
+    score: float = 0.0

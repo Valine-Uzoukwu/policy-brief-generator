@@ -34,3 +34,12 @@ def embed(texts: list[str]) -> np.ndarray:
     """
     # Unit-length vectors keep scores comparable between chunks.
     return _load_model().encode(texts, normalize_embeddings=True)
+
+# bge models were trained with this prefix on questions, but not on the passages
+# they search. Leaving it off still works, just a little less accurately.
+QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
+
+
+def embed_query(query: str) -> np.ndarray:
+    """Return one vector for a search query, with bge's query prefix added."""
+    return embed([QUERY_PREFIX + query])[0]

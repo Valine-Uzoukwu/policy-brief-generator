@@ -6,7 +6,7 @@ import numpy as np
 import psycopg
 from pgvector.psycopg import register_vector
 
-from .models import Document
+from .models import Document, SearchHit
 
 def connect() -> psycopg.Connection:
     """Open a connection to the database in DATABASE_URL.
@@ -47,6 +47,20 @@ def create_tables(conn: psycopg.Connection) -> None:
             PRIMARY KEY (document_number, chunk_index)
         )
         """
+    )
+    # Postgres keeps this column in sync with `content` by itself. It holds the
+    # chunk's words in a searchable form: lowercased, stemmed, stop words removed.
+    conn.execute(
+        """
+        ALTER TABLE chunks ADD COLUMN IF NOT EXISTS search_text TSVECTOR
+            GENERATED ALWAYS AS (to_tsvector('english', content)) STORED
+        """
+    )
+    # Indexes keep both searches fast as the table grows. Without them, every
+    # search reads every row.
+    conn.execute("CREATE INDEX IF NOT EXISTS chunks_search_text_idx ON chunks USING GIN (search_text)")
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS chunks_embedding_idx ON chunks USING hnsw (embedding vector_cosine_ops)"
     )
 
 
@@ -118,3 +132,47 @@ def save_chunks(
             )
             saved += cur.rowcount
     return saved
+
+def semantic_search(conn: psycopg.Connection, query_vector: np.ndarray, limit: int) -> list[SearchHit]:
+    """Return the chunks whose embeddings are closest in meaning to the query, closest first.
+
+    Args:
+        conn: an open connection.
+        query_vector: the embedded query, the same width as the stored vectors.
+        limit: how many chunks to return.
+    """
+    register_vector(conn)
+    # <=> is pgvector's cosine distance: 0 means same direction, so smallest first.
+    rows = conn.execute(
+        """
+        SELECT document_number, chunk_index, content
+        FROM chunks
+        ORDER BY embedding <=> %s
+        LIMIT %s
+        """,
+        (query_vector, limit),
+    ).fetchall()
+    return [SearchHit(document_number=d, chunk_index=i, content=c) for d, i, c in rows]
+
+
+def keyword_search(conn: psycopg.Connection, query: str, limit: int) -> list[SearchHit]:
+    """Return the chunks that contain the query's words, best match first.
+
+    Args:
+        conn: an open connection.
+        query: search words. Quotes, OR and -word work as on a search engine.
+        limit: how many chunks to return.
+    """
+    # websearch_to_tsquery never raises on odd user input, unlike to_tsquery.
+   # @@ means "matches": does this chunk's word list contain the query's words?
+    rows = conn.execute(
+        """
+        SELECT document_number, chunk_index, content
+        FROM chunks, websearch_to_tsquery('english', %s) AS query
+        WHERE search_text @@ query
+        ORDER BY ts_rank(search_text, query) DESC
+        LIMIT %s
+        """,
+        (query, limit),
+    ).fetchall()
+    return [SearchHit(document_number=d, chunk_index=i, content=c) for d, i, c in rows]
