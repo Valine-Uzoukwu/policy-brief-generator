@@ -26,13 +26,25 @@ and the project uses [semantic versioning](https://semver.org/).
 - First tests: `tests/test_api.py` has 5 tests for the HTTP API. They replace
   `fetch_documents` with fakes, so they need no network. Run them with `uv run pytest`.
 - Dependencies: `fastapi[standard]`, and `pytest` as a dev dependency.
+- The `policy-brief` command now splits each document's full text into chunks, embeds
+  them and stores them in a new `chunks` table. Documents already done are skipped.
+- `embed()` in `src/policy_brief/embed.py` runs `BAAI/bge-small-en-v1.5` locally
+  (384-number vectors, no API key). The first run downloads the model.
+- `has_chunks()` and `save_chunks()` in `src/policy_brief/db.py`.
+- Dependencies: `pgvector` and `sentence-transformers`.
 
 ### Changed
 - `fetch_documents` returns `Document` objects instead of raw dicts, so fields are
   read as `doc.title` and a bad API response fails with a clear error.
 - Added `pydantic` as a dependency.
+- Clearer comments and docstring for `main()` in `src/policy_brief/__init__.py`,
+  including a corrected note that `with connect()` commits on success.
 
 ### Fixed
+- The chunking loop in `main()` called functions that didn't exist or weren't imported,
+  and used the database connection after it was closed.
+- `main()` commits after saving documents and after each document's chunks, so one
+  failed download no longer undoes earlier work.
 - The `policy-brief` command printed each result as a Python tuple. It now prints
   `Title (YYYY-MM-DD)`.
 - `connect()` in `src/policy_brief/db.py` returned a connection that was already
