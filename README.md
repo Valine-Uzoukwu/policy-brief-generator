@@ -12,7 +12,8 @@ Right now it fetches the newest documents from the
 [Federal Register API](https://www.federalregister.gov/developers/documentation/api/v1)
 that match a search term and checks each one with pydantic. You can use it two ways:
 a command-line tool that also stores the documents and their embedded text chunks in
-Postgres, or an HTTP API (FastAPI) that returns the documents as JSON.
+Postgres, or an HTTP API (FastAPI) that returns the newest documents as JSON and
+searches the stored chunks by meaning and by keyword.
 Summarising and citing come in later lessons.
 
 ## Quick start
@@ -25,10 +26,13 @@ downloads the embedding model.
 uv sync                                    # install dependencies into .venv
 docker compose up -d --wait                # start Postgres
 uv run --env-file .env policy-brief        # run the command-line tool
-uv run fastapi dev src/policy_brief/api.py # run the HTTP API on http://127.0.0.1:8000
+uv run --env-file .env fastapi dev src/policy_brief/api.py  # run the HTTP API on http://127.0.0.1:8000
 uv run pytest                              # run the tests (database tests are skipped)
 uv run --env-file .env pytest              # also run the database tests
 ```
+
+Run the command-line tool at least once before using `/search`: it creates the tables
+and stores the chunks that get searched.
 
 **Warning:** the database tests delete every row in the database `DATABASE_URL` points to.
 
@@ -56,6 +60,7 @@ Saved 5 new documents
 |---|---|---|
 | `GET /health` | none | `{"status": "ok"}` |
 | `GET /documents` | `limit` (int, default 5), `term` (search word, default none) | JSON list of documents |
+| `GET /search` | `q` (question or search words, required), `limit` (int, 1 to 20, default 5) | JSON list of matching chunks, best first |
 
 ```bash
 curl "http://127.0.0.1:8000/documents?limit=2&term=housing"
@@ -80,9 +85,29 @@ Example response from a real run on 2026-12-14:
 ]
 ```
 
+```bash
+curl "http://127.0.0.1:8000/search?q=mortgage+disclosure+exemption&limit=2"
+```
+
+First result from a real run on 2026-12-25 (`content` shortened):
+
+```json
+{
+  "document_number": "2026-26085",
+  "chunk_index": 2,
+  "content": "SUPPLEMENTARY INFORMATION: The Bureau is amending Regulation C, which \nimplements the Home Mortgage Disclosure Act of 1975 (HMDA) asset \nthresholds, ...",
+  "score": 0.03252247488101534
+}
+```
+
+`score` only sets the order. It isn't a percentage or a confidence.
+
 Errors:
-- `?limit=abc` returns **422**: FastAPI rejects it before any code runs.
-- If the Federal Register API returns an HTTP error, you get **502** with
+- `?limit=abc` returns **422**: FastAPI rejects it before any code runs. So does
+  `/search` with a missing or empty `q`, or a `limit` outside 1 to 20.
+- `/search` returns **500** if `DATABASE_URL` isn't set, the database isn't running, or
+  the tables don't exist yet.
+- For `/documents`, if the Federal Register API returns an HTTP error, you get **502** with
   `{"detail": "Federal Register API unavailable"}`.
 
 ## How it works
@@ -91,6 +116,8 @@ Errors:
 policy-brief (CLI) ─┐
                     ├→ fetch_documents() → Federal Register API → Document (pydantic)
 GET /documents ─────┘        CLI: print, chunk, embed, store     API: JSON response
+
+GET /search → search by meaning + search by keyword (Postgres) → merge rankings → JSON
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the file tree and details.
@@ -109,6 +136,8 @@ None yet. Evals will be added once the tool generates briefs.
   daily and the tool needs internet access.
 - Only an HTTP error status from the Federal Register API becomes a 502. A timeout
   or connection error isn't caught yet, so it returns a 500.
-- Tests cover the HTTP API, `chunk.py` and `db.py`. `main()`, `embed.py`, `fetch.py` and
-  `models.py` aren't tested directly, and nothing tests against the real API.
+- `/search` only finds documents the command-line tool has already stored.
+- Tests cover `/health`, `/documents`, `chunk.py`, `db.py` and `search.py`. The `/search`
+  route, `main()`, `embed.py`, `fetch.py` and `models.py` aren't tested directly, and
+  nothing tests against the real API.
 - Cost: free. No paid APIs are used.

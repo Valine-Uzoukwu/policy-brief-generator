@@ -32,6 +32,13 @@ and the project uses [semantic versioning](https://semver.org/).
   (384-number vectors, no API key). The first run downloads the model.
 - `has_chunks()` and `save_chunks()` in `src/policy_brief/db.py`.
 - Dependencies: `pgvector` and `sentence-transformers`.
+- `GET /search` finds stored chunks that match a question. It takes `q` (required) and
+  `limit` (1 to 20, default 5), and returns the best matches first.
+- Hybrid search in `src/policy_brief/search.py`. It searches by meaning and by keyword,
+  then merges the two rankings with reciprocal rank fusion.
+- A `search_text` column and two search indexes on the `chunks` table. Running
+  `policy-brief` adds them to an existing database.
+- Tests for rank fusion, and database tests for semantic, keyword and hybrid search.
 
 ### Changed
 - `fetch_documents` returns `Document` objects instead of raw dicts, so fields are
