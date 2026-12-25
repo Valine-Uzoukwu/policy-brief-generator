@@ -10,26 +10,33 @@ policy-brief-generator/
 ├── LEARNINGS.md           # study notes: concepts, decisions, open questions
 ├── pyproject.toml         # package metadata, dependencies, `policy-brief` entry point
 ├── uv.lock                # exact dependency versions, managed by uv
+├── compose.yaml           # local Postgres with pgvector
 ├── .python-version        # Python version uv uses for this project
 ├── docs/
 │   └── ARCHITECTURE.md    # this file
 ├── src/
 │   └── policy_brief/
-│       ├── __init__.py    # main(): the CLI entry point; fetches and prints documents
+│       ├── __init__.py    # main(): the CLI entry point; runs fetch → chunk → embed → store
 │       ├── api.py         # FastAPI app: /health and /documents
-│       ├── fetch.py       # fetch_documents(): calls the Federal Register API
+│       ├── chunk.py       # chunk_text(): splits text into chunks of up to 1000 characters
+│       ├── db.py          # Postgres tables, and saving documents and chunks
+│       ├── embed.py       # embed(): turns chunks into vectors with a local model
+│       ├── fetch.py       # fetch_documents() and fetch_text(): Federal Register calls
 │       └── models.py      # Document: pydantic model for one API result
 └── tests/
-    └── test_api.py        # HTTP API tests; fetch_documents is replaced by fakes
+    ├── test_api.py        # HTTP API tests; fetch_documents is replaced by fakes
+    ├── unit/test_chunk.py # chunk_text tests; no database, network or model
+    └── integration/test_db.py  # db.py tests; need DATABASE_URL and delete all rows
 ```
 
 ## Data flow
 
-So far the pipeline has one stage, fetch, with two ways in:
+The CLI runs fetch → chunk → embed → store. The HTTP API only fetches:
 
 ```
 policy-brief (CLI) → main() → fetch_documents(limit, term) → Federal Register API
-                   → Document.model_validate() → print
+                   → Document.model_validate() → print → save_documents()
+                   → fetch_text() → chunk_text() → embed() → save_chunks() → Postgres
 
 GET /documents?limit&term → list_documents() → fetch_documents(limit, term)
                           → Federal Register API → Document.model_validate() → JSON
@@ -42,8 +49,11 @@ The planned full pipeline is: fetch → chunk → embed → store → retrieve �
 ### CLI entry point: `src/policy_brief/__init__.py`
 - `[project.scripts]` in `pyproject.toml` maps the `policy-brief` command to
   `policy_brief:main`, so `uv run policy-brief` calls `main()`.
-- `main()` calls `fetch_documents(2, "air")` and prints each result's title and date.
-- Depends on: `fetch.py`.
+- `main()` fetches the 5 newest "housing" documents, prints and saves them, then chunks
+  and embeds the text of any that don't have chunks yet.
+- Commits after saving documents and after each document's chunks, so a failure partway
+  keeps the work already done.
+- Depends on: `fetch.py`, `chunk.py`, `embed.py`, `db.py`.
 
 ### HTTP API: `src/policy_brief/api.py`
 - A FastAPI app, so other programs (and later a UI) can get documents as JSON.
@@ -73,6 +83,18 @@ The planned full pipeline is: fetch → chunk → embed → store → retrieve �
   `raise_for_status()` so HTTP errors raise an exception instead of failing silently.
 - Turns each result into a `Document` with `Document.model_validate()`.
 - Depends on: `httpx` (HTTP client) and `models.py`. No API key needed.
+
+### Embedder: `src/policy_brief/embed.py`
+- Runs `BAAI/bge-small-en-v1.5` locally with `sentence-transformers`. It returns 384
+  numbers per chunk and reads up to 512 tokens; text past that is ignored.
+- Loads the model on first use, so the HTTP API starts without it.
+
+### Database: `src/policy_brief/db.py`
+- `documents` holds one row per document. `chunks` holds the text and vector of each
+  chunk, keyed by document number and position.
+- The `VECTOR(384)` column must match the model. Changing to a model with another size
+  means rebuilding the `chunks` table.
+- Depends on: `psycopg`, `pgvector`, and `DATABASE_URL`.
 
 ### Models: `src/policy_brief/models.py`
 - `Document` is a pydantic `BaseModel` with `title`, `document_number`,

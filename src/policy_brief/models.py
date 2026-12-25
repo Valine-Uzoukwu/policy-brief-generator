@@ -17,3 +17,5 @@ class Document(BaseModel):
     # Pydantic turns the API's "YYYY-MM-DD" string into a real date object.
     publication_date: date
     html_url: str
+    # Link to the document's full plain text. Optional: not every document has one.
+    raw_text_url: str | None = None

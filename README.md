@@ -11,21 +11,26 @@ The earlier skeleton is saved on the `archive/skeleton-2026-12` branch.
 Right now it fetches the newest documents from the
 [Federal Register API](https://www.federalregister.gov/developers/documentation/api/v1)
 that match a search term and checks each one with pydantic. You can use it two ways:
-a command-line tool that prints titles and dates, or an HTTP API (FastAPI) that
-returns the documents as JSON.
+a command-line tool that also stores the documents and their embedded text chunks in
+Postgres, or an HTTP API (FastAPI) that returns the documents as JSON.
 Summarising and citing come in later lessons.
 
 ## Quick start
 
-Requires [uv](https://docs.astral.sh/uv/) and Python 3.12+. No API key or environment
-variables are needed yet: the Federal Register API is public and free.
+Requires [uv](https://docs.astral.sh/uv/), Python 3.12+ and Docker (for Postgres). No API
+key is needed. Copy `.env.example` to `.env` to set `DATABASE_URL`. The first CLI run
+downloads the embedding model.
 
 ```bash
 uv sync                                    # install dependencies into .venv
-uv run policy-brief                        # run the command-line tool
+docker compose up -d --wait                # start Postgres
+uv run --env-file .env policy-brief        # run the command-line tool
 uv run fastapi dev src/policy_brief/api.py # run the HTTP API on http://127.0.0.1:8000
-uv run pytest                              # run the tests (no network, no API key)
+uv run pytest                              # run the tests (database tests are skipped)
+uv run --env-file .env pytest              # also run the database tests
 ```
+
+**Warning:** the database tests delete every row in the database `DATABASE_URL` points to.
 
 Interactive API docs are at http://127.0.0.1:8000/docs while the server runs.
 Evals: none yet.
@@ -33,16 +38,16 @@ Evals: none yet.
 ## Usage
 
 ```bash
-uv run policy-brief
+uv run --env-file .env policy-brief
 ```
 
-Example output from a real run on 2026-12-11 (search term `"air"`, limit 2):
+Example output from a real run on 2026-12-24 (shortened):
 
 ```
-Policy Brief Generator: ready. (2026-12-11)
-Fetching the latest Federal Register documents...:
-Amendments to Brake System Safety Standards Governing Operations Using an Electronic Air Brake Slip System (2026-12-11)
-Environmental Impact Statements; Notice of Availability (2026-12-11)
+Policy Brief Generator: ready. (2026-12-24)
+Home Mortgage Disclosure (Regulation C) Adjustment to Asset-Size Exemption Threshold (2026-12-22)
+Saved 5 new documents
+2026-26085: 19 chunks  Home Mortgage Disclosure (Regulation C) Adjustment to Asset-
 ```
 
 ### HTTP API
@@ -85,7 +90,7 @@ Errors:
 ```
 policy-brief (CLI) ─┐
                     ├→ fetch_documents() → Federal Register API → Document (pydantic)
-GET /documents ─────┘        CLI: print          API: JSON response
+GET /documents ─────┘        CLI: print, chunk, embed, store     API: JSON response
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the file tree and details.
@@ -96,15 +101,14 @@ None yet. Evals will be added once the tool generates briefs.
 
 ## Limitations
 
-- The search term (`"air"`) and result count (2) are hardcoded in `main()`.
+- The search term (`"housing"`) and result count (5) are hardcoded in `main()`.
   You can't pass them on the command line yet.
 - If the API leaves out a field or sends the wrong type, the run stops with a
   pydantic `ValidationError`.
-- Data is live from federalregister.gov on every run. Nothing is cached, so
-  results change daily and the tool needs internet access.
+- The document list is live from federalregister.gov on every run, so results change
+  daily and the tool needs internet access.
 - Only an HTTP error status from the Federal Register API becomes a 502. A timeout
   or connection error isn't caught yet, so it returns a 500.
-- Tests cover the HTTP API layer only (`tests/test_api.py`), with `fetch_documents`
-  replaced by fakes. `fetch.py` and `models.py` aren't tested directly, and nothing
-  tests against the real API.
+- Tests cover the HTTP API, `chunk.py` and `db.py`. `main()`, `embed.py`, `fetch.py` and
+  `models.py` aren't tested directly, and nothing tests against the real API.
 - Cost: free. No paid APIs are used.
