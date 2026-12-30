@@ -6,6 +6,8 @@ cited policy briefs. Built step by step as a learning project.
 **Status:** early build (December 2026). Each lesson adds one small working piece.
 The earlier skeleton is saved on the `archive/skeleton-2026-12` branch.
 
+Hybrid search is in progress on the [feature/rag-pipeline](https://github.com/Valine-Uzoukwu/policy-brief-generator/tree/feature/rag-pipeline) branch.
+
 ## What it does
 
 Right now it fetches the newest documents from the
